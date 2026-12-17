@@ -1,60 +1,67 @@
 # Tokaido — Engenharia reversa para uma versão digital
 
-> Relatório técnico-funcional: todas as mecânicas, regras, conteúdos, casos-limite
-> e a arquitetura necessária para implementar o jogo em software.
+> Relatório técnico-funcional: mecânicas, regras, conteúdos, casos-limite e o que
+> seria necessário para implementar o jogo em software.
+>
+> **Fonte:** *Livro de Regras* oficial em português (Funforge / Galápagos Jogos,
+> edição 2016, 8 páginas). Onde o manual **não** responde algo, o relatório diz isso
+> explicitamente e marca como **[decisão de design]** — são pontos que o
+> desenvolvedor precisa decidir ou confirmar olhando os componentes físicos.
 
 **Ficha do jogo**
 
 | Campo | Valor |
 |---|---|
 | Autor | Antoine Bauza |
-| Arte | Xavier Gueniffey Durin |
-| Editora original | Funforge (2012) |
-| Jogadores | 2 a 5 (ótimo com 3–5) |
+| Arte | Naïade |
+| Editora | Funforge (França) · Galápagos Jogos (Brasil) |
+| Jogadores | 2 a 5 (2 jogadores usa um Viajante Neutro) |
 | Duração | ~45 min |
 | Idade | 8+ |
-| Mecânicas centrais | movimento com ordem de turno pela posição ("último joga"), coleção de conjuntos (set collection), draft aberto de cartas, maiorias (templo e conquistas), pontuação imediata |
-| Versão digital oficial existente | *Tokaido* (Funforge Digital, 2016 — PC/iOS/Android), útil como referência de UX |
-| Expansões | *Crossroads* (Encruzilhadas), *Matsuri*, edição *Deluxe*/*Collector*, e o spin-off *Tokaido Duo* |
-
-> ⚠️ **Sobre as fontes.** A página da Ludopedia não abriu a partir deste ambiente
-> (o domínio está bloqueado pela rede da sessão). O relatório foi montado a partir
-> das regras publicadas do jogo base. Os números marcados com **(verificar)** —
-> quantidade exata de cartas e moedas iniciais de alguns viajantes — precisam ser
-> conferidos com o manual físico antes de virarem dado no código. Tudo que é
-> **regra** está descrito de forma que dá para parametrizar, então corrigir um número
-> não exige mexer no motor.
+| Mecânicas centrais | ordem de turno pela posição ("quem está mais atrás joga"), movimento livre com bloqueio de espaços, coleção de conjuntos, poderes assimétricos, maiorias (Templo e Conquistas), pontuação imediata |
+| Versão digital oficial existente | *Tokaido* (Funforge Digital) — útil como referência de UX |
+| Expansões | *Crossroads*, *Matsuri*, edições *Deluxe*/*Collector*, spin-off *Tokaido Duo* (fora do escopo deste relatório) |
 
 ---
 
 ## 1. O jogo em uma frase
 
-Cada jogador é um viajante percorrendo a estrada Tōkaidō, de Kyoto a Edo. Em vez de
-correr, o jogo recompensa **aproveitar a viagem**: quem está mais atrás sempre joga,
-então avançar muito rápido significa perder paradas. Vence quem acumular mais pontos
-com paisagens, comida, lembranças, encontros, banhos termais e doações.
+Os jogadores são viajantes no Japão antigo, percorrendo a estrada Tokaido de Kyoto
+a Edo. Ganha quem **aproveitar melhor a viagem**: paisagens, comida, souvenirs,
+banhos termais, encontros e oferendas no templo.
 
-O motor do jogo é a **tensão entre tempo e oportunidade**: cada casa onde você para
-é uma casa que tirou do oponente; cada casa que você pula é uma ação que você
-perdeu para sempre.
+O motor de tensão é simples e elegante: **quem está mais atrás na estrada é quem
+joga.** Pular espaços significa perder ações para sempre; parar devagar significa
+deixar os outros escolherem antes. Cada espaço ocupado é um espaço negado aos
+outros.
 
 ---
 
-## 2. Componentes (e como viram dados)
+## 2. Componentes (lista oficial) e como viram dados
 
-| Componente físico | Quantidade | Entidade digital |
+| Componente | Qtd. | Entidade digital |
 |---|---|---|
-| Tabuleiro (estrada com casas) | 1 | `Board` — lista ordenada de `Space` |
-| Viajantes (personagens com poder) | 10 | `TravelerDef` |
-| Peões + marcadores de pontos | 5 cores | `Player.color`, `Player.position`, `Player.score` |
-| Cartas de Panorama (Mar, Montanha, Arrozal) | Mar 1–5, Montanha 1–4, Arrozal 1–3, várias cópias de cada seção **(verificar)** | `PanoramaPiece` |
-| Cartas de Lembrança (souvenir) | 24 **(verificar)** em 4 famílias | `SouvenirCard` |
-| Cartas de Refeição | 25 **(verificar)** | `MealCard` |
-| Cartas de Fonte Termal | 12 **(verificar)** — valem 2 ou 3 | `HotSpringCard` |
-| Cartas de Encontro | 14 **(verificar)** | `EncounterCard` |
-| Cartas de Conquista | 3 de panorama + 4 de fim de jogo | `Achievement` |
-| Moedas | — | `Player.coins` (inteiro) |
-| Templo (área de doações) | 1 | `Temple.donations: Map<PlayerId, number>` |
+| Tabuleiro | 1 | `Board` (lista ordenada de `Space`, em JSON) |
+| Peões de Viajante | 5 | `Player.color`, `Player.position` |
+| Marcadores de Pontos de Viagem | 5 | `Player.score` |
+| Fichas de cor do jogador (bagagem) | 5 | só visual (liga cor ↔ personagem) |
+| Moedas | 50 | `Player.coins` — banco tratado como **ilimitado** **[decisão de design]**: o manual diz que não há limite de moedas por jogador e não trata o banco esgotado |
+| Peças de Viajante (personagens) | 10 | `TravelerDef` |
+| Cartas de Águas Termais | 12 | `HotSpringCard` (valem 2 ou 3; proporção não informada no manual — contar nas cartas) |
+| Cartas de Panorama | 60 | `PanoramaCard` — Mar (1–5), Montanha (1–4), Arrozal (1–3) = 12 cartas por "jogo completo" × 5 cópias (uma por jogador) |
+| Cartas de Refeição | 25 | `MealCard` (preço 1–3, sempre 6 pontos, cada uma é um prato com nome) |
+| Cartas de Souvenir | 24 | `SouvenirCard` (preço 1–3, tipo entre 4) |
+| Cartas de Encontro | 14 | `EncounterCard` (5 tipos; distribuição não informada no manual — contar nas cartas) |
+| Cartas de Conquista | 7 | 3 de Panorama (durante o jogo) + 4 de fim de jogo |
+
+**Pilhas de cartas (7 no tabuleiro):** Refeição (verso vermelho), Souvenir (verso
+preto), Encontro (verso preto), Águas Termais (verso azul-claro) — todas embaralhadas,
+viradas para baixo — e 3 pilhas de Panorama abertas, ordenadas por valor (menor no topo).
+
+> **Dados a extrair dos componentes físicos** (o manual não lista): moedas iniciais
+> de cada viajante, preço e tipo de cada Souvenir, preço e nome de cada Refeição,
+> quantas Águas Termais valem 2 e quantas valem 3, composição das 14 cartas de Encontro,
+> e o layout exato das casas do tabuleiro.
 
 ---
 
@@ -62,476 +69,518 @@ perdeu para sempre.
 
 ### 3.1 Estrutura
 
-A estrada é uma sequência linear de casas, dividida em **4 trechos** por
-**Estalagens** (Relais):
+Uma estrada linear com **5 Estalagens**: Kyoto (início), 3 Estalagens intermediárias
+e Edo (fim). Isso divide a partida em **4 trechos**. As Estalagens são marcadas em
+vermelho no tabuleiro e são **paradas obrigatórias** para todos.
 
 ```
-Kyoto (início) → [trecho 1] → Estalagem 1 → [trecho 2] → Estalagem 2
-               → [trecho 3] → Estalagem 3 → [trecho 4] → Edo (fim, também é estalagem)
+Kyoto → [trecho 1] → Estalagem → [trecho 2] → Estalagem → [trecho 3] → Estalagem → [trecho 4] → Edo
 ```
 
-Cada trecho tem uma mistura de tipos de casa. Para a versão digital, o tabuleiro deve
-ser **dado (JSON)**, não código — isso permite reproduzir o tabuleiro oficial,
-testar tabuleiros alternativos e criar o seu próprio mundo.
+> Atenção a um detalhe que importa para o código: poderes de Hiroshige e Chuubei
+> ativam só nas **3 Estalagens intermediárias** — não em Kyoto nem em Edo. Já a
+> compra de Refeição acontece em **todas as 4 Estalagens após Kyoto** (incluindo Edo).
 
-### 3.2 Casas simples e duplas
+### 3.2 Espaços simples e duplos
 
-- Algumas casas têm **dois lugares**. O segundo lugar só fica disponível em partidas de
-  **4 ou 5 jogadores**. Em 2–3 jogadores, toda casa comporta apenas um viajante.
-- Na casa dupla, quem chega primeiro ocupa o lugar principal (na estrada); quem chega
-  depois ocupa o lugar lateral e é considerado **mais atrás** (portanto joga antes).
-- Estalagens comportam **todos** os jogadores, em fila, por ordem de chegada.
+- Alguns espaços são **duplos**. Quem chega primeiro ocupa o lugar **na estrada**;
+  quem chega depois ocupa o **segundo lugar (fora da estrada)**.
+- O segundo lugar é considerado **mais distante de Edo** — ou seja, mais atrás.
+- Espaços duplos só funcionam com **4 ou 5 jogadores**. Com 2 ou 3, o segundo lugar
+  não pode ser ocupado.
+- Estalagens comportam todos, em **fila por ordem de chegada**: o primeiro fica mais
+  perto da estrada, os seguintes atrás dele.
+
+### 3.3 Os 8 tipos de espaço
+
+Loja · Fazenda · Panorama Mar · Panorama Montanha · Panorama Arrozal · Águas Termais ·
+Templo · Encontro (+ a Estalagem, que é especial).
 
 ```ts
 type SpaceType =
-  | 'inn' | 'village' | 'farm'
+  | 'inn' | 'shop' | 'farm'
   | 'panorama_sea' | 'panorama_mountain' | 'panorama_paddy'
   | 'hot_spring' | 'temple' | 'encounter';
 
 interface Space {
-  index: number;          // posição na estrada
+  index: number;
   type: SpaceType;
-  capacity: 1 | 2 | 'all'; // 'all' só para estalagens
-  minPlayersForSecondSlot?: 4; // casas duplas
+  slots: 1 | 2 | 'all';   // 'all' só para Estalagem
 }
 ```
 
 ---
 
-## 4. Preparação da partida
+## 4. Preparação
 
-1. Cada jogador recebe **2 viajantes aleatórios** e escolhe **1** (o outro volta à caixa).
-2. Cada jogador recebe as moedas iniciais indicadas no seu viajante.
-3. Embaralhar separadamente: lembranças, refeições, fontes termais, encontros.
-   Panoramas ficam em pilhas abertas, ordenadas por seção.
-4. Conquistas ficam disponíveis ao lado do tabuleiro.
-5. Peões são colocados em Kyoto em ordem aleatória (fila da estalagem inicial).
-6. Marcadores de ponto em 0.
+1. Conquistas viradas para cima ao lado do tabuleiro.
+2. Embaralhar Refeição, Souvenir, Encontro, Águas Termais (4 pilhas viradas para baixo).
+3. Panoramas separados por tipo, ordenados por valor, menor no topo.
+4. Moedas formam o banco.
+5. Cada jogador escolhe uma cor (peão, marcador no 0, ficha de bagagem).
+6. Cada jogador recebe **2 peças de Viajante aleatórias, escolhe 1**; as outras voltam
+   para a caixa.
+7. Cada jogador recebe moedas iguais ao número no canto do seu Viajante (Reserva inicial).
+8. Peões colocados **em ordem aleatória**, em fila, na Estalagem de Kyoto.
 
-**Digital:** a escolha de viajante é uma tela de draft simultâneo (todos escolhem
-ao mesmo tempo, revela junto). A semente aleatória (`seed`) deve ser salva no estado
-para permitir replays, desfazer e depuração.
+**Digital:** escolha de viajante simultânea e oculta; a ordem em Kyoto é sorteada
+**depois** da escolha (o manual reforça isso na variante *Preparativos*). Guardar a
+`seed` do sorteio no estado para replay e depuração.
 
 ---
 
-## 5. Regra de turno (o coração do jogo)
+## 5. Regra de turno
 
 ### 5.1 Quem joga
 
-Não existe ordem fixa. **Joga sempre o viajante mais atrás na estrada.**
+Joga sempre o Viajante **mais atrás na estrada**. Desempates:
 
-- Se dois estão na mesma casa dupla, joga o que está no lugar lateral (chegou depois).
-- Na estalagem, joga primeiro quem **chegou por último** (o último da fila).
-- Um jogador pode jogar várias vezes seguidas, enquanto continuar sendo o último.
+- Em espaço duplo, quem está no **segundo lugar** (chegou depois) está mais atrás.
+- Na Estalagem, o **último a chegar** está mais atrás → é o primeiro a sair.
+- Se depois de mover o jogador continua sendo o último, **joga de novo**
+  imediatamente.
+
+Um único contador resolve todos os desempates:
 
 ```ts
-function nextPlayer(state: GameState): PlayerId {
-  // ordenar por (posição crescente, ordem de chegada decrescente)
-  return [...state.players]
-    .sort((a, b) => a.position - b.position || b.arrivalOrder - a.arrivalOrder)[0].id;
+// arrivalOrder: contador global incrementado a cada chegada
+function activePlayer(s: GameState) {
+  return [...s.players].sort(
+    (a, b) => a.position - b.position || b.arrivalOrder - a.arrivalOrder
+  )[0];
 }
 ```
-
-`arrivalOrder` é um contador global que incrementa toda vez que alguém entra numa
-casa — resolve todos os desempates de uma vez.
 
 ### 5.2 Movimento
 
-O jogador ativo avança **para qualquer casa livre à frente**, quantas quiser, com
-duas restrições:
+O jogador ativo move o Viajante **para frente, para qualquer espaço livre**, podendo
+pular quantos espaços livres quiser. Restrições:
 
-1. **Não pode passar de uma estalagem.** Toda estalagem é parada obrigatória para
-   todos os jogadores.
-2. **Não pode parar numa casa ocupada** (lugar livre só se for casa dupla com 4–5
-   jogadores e o segundo lugar estiver vago).
-3. **Não pode parar numa casa de panorama** cujo panorama ele já completou
-   (ver 6.3). *Casa de fonte, aldeia etc. não têm essa restrição.*
-
-Após parar, resolve-se **imediatamente** o efeito da casa (seção 6).
+| Restrição | Fonte |
+|---|---|
+| Não pode passar de uma Estalagem (parada obrigatória) | p. 5 |
+| Não pode parar em espaço ocupado (segundo lugar do duplo só com 4–5 jogadores) | p. 3 |
+| **Precisa ter pelo menos 1 moeda para parar numa Loja** (mesmo sem comprar) | p. 4 |
+| Precisa ter pelo menos 1 moeda para parar no Templo (doação mínima obrigatória) | p. 4 (implícito) |
+| Não pode parar num Panorama de um tipo que já completou | p. 4 |
 
 ```ts
-function legalMoves(state, playerId): number[] {
-  const p = player(state, playerId);
-  const nextInn = state.board.findIndex(s => s.index > p.position && s.type === 'inn');
-  return state.board
-    .filter(s => s.index > p.position && s.index <= nextInn)
-    .filter(s => hasFreeSlot(state, s))
-    .filter(s => !isCompletedPanorama(p, s))
-    .map(s => s.index);
+function legalMoves(s: GameState, p: Player): number[] {
+  const innAhead = s.board.find(sp => sp.index > p.position && sp.type === 'inn')!;
+  return s.board
+    .filter(sp => sp.index > p.position && sp.index <= innAhead.index)
+    .filter(sp => hasFreeSlot(s, sp))
+    .filter(sp => !(sp.type === 'shop' && p.coins < 1))
+    .filter(sp => !(sp.type === 'temple' && p.coins < 1))
+    .filter(sp => !isCompletedPanorama(p, sp))
+    .map(sp => sp.index);
 }
 ```
 
-> **Caso-limite:** é possível um jogador não ter movimento legal além da estalagem —
-> a estalagem sempre está disponível (capacidade = todos), então sempre existe pelo
-> menos um movimento. O motor deve garantir isso nos testes.
+A Estalagem sempre aceita todos, então **sempre existe ao menos um movimento legal**.
 
 ### 5.3 Fim de trecho
 
-Quando **todos** os jogadores chegam à estalagem, o trecho termina. A partida segue
-com o último a chegar saindo primeiro.
+Quando todos chegam à Estalagem e tiveram chance de comer:
+1. Refeições não compradas vão para baixo da pilha, viradas para baixo.
+2. O último a chegar sai primeiro.
 
 ---
 
-## 6. Efeitos de cada tipo de casa
+## 6. Efeitos dos espaços
 
-### 6.1 Aldeia (lembranças / souvenirs)
+Todos os pontos são marcados **imediatamente**. As cartas ficam viradas para cima na
+"coleção" do jogador, o que permite recontar tudo no fim.
 
-- Revela as **3 cartas do topo** do baralho de lembranças.
-- O jogador compra **quantas quiser** (0 a 3), pagando o preço de cada uma (1 a 3 moedas).
-- As não compradas vão para o **fundo** do baralho.
+### 6.1 Loja (Souvenirs)
 
-**Pontuação de lembranças (imediata, por conjunto):**
+- Revela as **3 primeiras** cartas de Souvenir.
+- Pode comprar **quantas quiser** (inclusive nenhuma), pagando o preço de cada (1–3).
+- Não compradas voltam **para baixo da pilha**, viradas para baixo.
+- 4 tipos: **pequenos objetos, roupas, arte, alimentação**.
 
-Existem 4 famílias: **Pequenos objetos, Roupas, Arte, Comida & Bebida**.
-O jogador monta "conjuntos" — cada conjunto aceita no máximo 1 carta de cada família.
+**Pontuação:** o jogador agrupa os Souvenirs em conjuntos; cada conjunto aceita no
+máximo 1 de cada tipo. Pode manter vários conjuntos em paralelo; não precisa completar
+um para começar outro.
 
-| Carta no conjunto | Pontos que ela vale |
+| Posição no conjunto | Pontos |
 |---|---|
-| 1ª família distinta | 1 |
-| 2ª família distinta | 3 |
-| 3ª família distinta | 5 |
-| 4ª família distinta | 7 |
+| 1º Souvenir | 1 |
+| 2º (tipo diferente) | 3 |
+| 3º (tipo diferente) | 5 |
+| 4º (tipo diferente) | 7 |
 
-Ou seja, um conjunto completo vale 1+3+5+7 = **16**. Se o jogador compra uma família
-que já existe em todos os conjuntos abertos, inicia um novo conjunto (vale 1).
+Exemplos do manual: 4 tipos diferentes = 16 · A, B, A = 5 (1+3+1) · A, A, A = 3 ·
+A, B, A, B = 8 (1+3+1+3).
 
-**Digital:** o jogador pode querer escolher em qual conjunto a carta entra. A regra
-que maximiza pontos é "coloque no conjunto aberto que ainda não tem essa família e
-que tem mais cartas". Recomendação: alocar automaticamente com esse algoritmo guloso
-(é ótimo para esse sistema de pontos) e mostrar a alocação na UI.
+**Digital:** alocar cada Souvenir novo no conjunto aberto **mais avançado** que ainda
+não tem aquele tipo. Esse algoritmo guloso maximiza a pontuação, então o jogador não
+precisa decidir manualmente — mas a UI deve mostrar a alocação.
 
 ### 6.2 Fazenda
 
-- Ganha **3 moedas**. Nada mais.
++3 moedas do banco. Não há limite de moedas.
 
-### 6.3 Panoramas (Mar, Montanha, Arrozal)
+### 6.3 Panorama (Mar 5 · Montanha 4 · Arrozal 3 seções)
 
-- Três paisagens de tamanhos diferentes: **Arrozal = 3 seções**, **Montanha = 4**,
-  **Mar = 5**.
-- Ao parar na casa, o jogador pega **a próxima seção** do seu panorama daquele tipo
-  (sempre em ordem: 1, depois 2, depois 3...).
-- A seção *n* vale **n pontos** (Arrozal completo = 1+2+3 = 6; Montanha = 10; Mar = 15).
-- Quem **completar primeiro** cada panorama ganha a conquista correspondente: **+3 pontos**.
-- Panorama completo bloqueia a parada naquele tipo de casa para aquele jogador.
+- Se ainda não tem nenhuma carta daquele tipo, pega a de valor 1; senão, a próxima
+  em ordem crescente.
+- Marca pontos iguais ao valor da carta (Arrozal completo = 6, Montanha = 10, Mar = 15).
+- Cada jogador só monta **um panorama de cada tipo**.
+- Quem completou um tipo não pode mais parar nesse tipo de espaço.
+- **Conquista de Panorama:** o primeiro a completar cada tipo recebe a carta e marca
+  **+3 imediatamente** (3 cartas, uma por tipo).
 
-### 6.4 Fonte termal
+### 6.4 Águas Termais
 
-- Compra 1 carta do baralho de fontes: vale **2 ou 3 pontos** (sorte).
+Pega 1 carta da pilha: vale **2 ou 3 pontos**.
 
 ### 6.5 Templo
 
-- O jogador doa **1, 2 ou 3 moedas** (mínimo 1 — doar é obrigatório se parar, desde que
-  tenha moeda; se tiver 0, não doa **(verificar se pode parar com 0)**).
-- Cada moeda doada = **1 ponto imediato**.
-- As moedas ficam registradas no templo para a premiação final (seção 8).
+- Doa **1, 2 ou 3 moedas** (mínimo 1, máximo 3), que ficam na área da sua cor no Templo.
+- +1 ponto por moeda doada.
+- O total doado conta para a premiação final (seção 8).
 
 ### 6.6 Encontro
 
-Compra 1 carta de encontro e aplica imediatamente:
+Revela a primeira carta de Encontro, aplica o efeito e **guarda a carta na coleção**
+(conta para a Conquista Tagarela).
 
 | Encontro | Efeito |
 |---|---|
-| Guia (Annaibito) — versões Mar, Montanha, Arrozal | Ganha a próxima seção do panorama indicado (pontua normalmente e conta para a conquista). Se já completou esse panorama, **(verificar)** a regra alternativa |
-| Artesão (Shokunin) | Ganha a carta do topo do baralho de lembranças, de graça |
-| Samurai | +3 pontos |
-| Nobre (Kuge) | +3 moedas |
-| Sacerdotisa (Miko) | Doa 1 moeda **do banco** ao templo em seu nome (+1 ponto) |
+| **Shokunin** (Mercador Ambulante) | Pega a primeira carta de Souvenir da pilha, de graça, e pontua normalmente (1/3/5/7) |
+| **Annaibito** (Guia) — ilustra um tipo de panorama | Pega a próxima carta daquele panorama. **Se esse panorama já estiver completo, pode começar ou continuar um panorama à escolha.** Pontua normalmente |
+| **Samurai** | +3 pontos |
+| **Kuge** (Nobre) | +3 moedas |
+| **Miko** (Sacerdotisa Xintoísta) | Pega 1 moeda do banco e a doa ao Templo na sua cor; +1 ponto |
 
-### 6.7 Estalagem (refeição)
+### 6.7 Estalagem (Refeição)
 
-- Ao entrar na estalagem, se o jogador é o **primeiro** a chegar, ele revela
-  **(nº de jogadores + 1)** cartas de refeição.
-- Cada jogador, ao chegar, pode comprar **uma** refeição do que estiver disponível,
-  pagando o preço (1 a 3 moedas). Cada refeição vale **6 pontos**.
-- **Não pode comer o mesmo prato duas vezes** na viagem.
-- Comer é opcional. Sobras voltam ao fundo do baralho quando o trecho termina.
+1. O **primeiro** a chegar compra **(nº de jogadores + 1)** cartas de Refeição e olha
+   **sem mostrar** aos outros. → *informação oculta*: a UI deve esconder o "cardápio"
+   de quem ainda não chegou.
+2. Ele pode comprar **uma** delas, pagando 1, 2 ou 3 moedas. Toda Refeição vale **6 pontos**.
+3. As restantes ficam separadas, viradas para baixo. Cada jogador, ao chegar, pode
+   comprar uma das que sobraram.
+
+Restrições:
+- Não pode provar a **mesma especialidade** duas vezes na jornada.
+- No máximo **1 Refeição por Estalagem**.
+- Comer é opcional. Sem dinheiro, o jogador "passa fome".
+
+O primeiro a chegar tem mais opções — essa é a recompensa por correr.
 
 ---
 
-## 7. Viajantes (poderes assimétricos)
+## 7. Viajantes (poderes)
 
-| Viajante | Moedas iniciais **(verificar)** | Poder |
+| Viajante | Poder (texto do manual, resumido) | Gancho no motor |
 |---|---|---|
-| Chuubei (mensageiro) | 4 | Em cada estalagem, compra 1 carta de encontro e aplica |
-| Hiroshige (artista) | 3 | Em cada estalagem, ganha a próxima seção de um panorama à escolha |
-| Hirotada (sacerdote) | 8 | Em cada templo, doa 1 moeda extra **do banco** (+1 ponto) |
-| Kinko (ronin) | 7 | Refeições custam 1 moeda a menos |
-| Mitsukuni (ancião) | 6 | No fim, +1 ponto por cada carta de conquista e por cada fonte termal |
-| Sasayakko (gueixa) | 5 | Na aldeia, ao comprar 2+ lembranças, a mais barata sai de graça |
-| Satsuki (órfã) | 2 | Na estalagem, recebe de graça a carta do topo das refeições (pode recusar e comprar normalmente) |
-| Umegae (artista de rua) | 5 | Em cada encontro, +1 moeda e +1 ponto |
-| Yoshiyasu (funcionário) | 9 | No encontro, compra 2 cartas e escolhe 1 |
-| Zen-emon (mercador) | 6 | Na aldeia, compra 1 lembrança por apenas 1 moeda |
+| **Hiroshige**, o artista | Em cada uma das 3 Estalagens intermediárias, **antes da Refeição**, pega 1 carta de Panorama à escolha e pontua | `onInnArrive` (só intermediárias) |
+| **Chuubei**, o mensageiro | Em cada uma das 3 Estalagens intermediárias, antes da Refeição, compra 1 Encontro e aplica | `onInnArrive` (só intermediárias) |
+| **Kinko**, o ronin | Cada Refeição custa 1 a menos (as de 1 moeda saem de graça) | `modifyMealCost` |
+| **Yoshiyasu**, o funcionário público | Em cada Encontro, compra 2, escolhe 1 e coloca a outra embaixo da pilha, sem mostrar | `onEncounterDraw` |
+| **Satsuki**, a órfã | Ao chegar numa Estalagem, recebe de graça a primeira Refeição da pilha; pode recusá-la e comprar uma normalmente | `onInnArrive` + escolha |
+| **Mitsukuni**, o ancião | +1 ponto por carta de Águas Termais e por carta de Conquista | pontuação (ao ganhar ou no fim) |
+| **Sasayakko**, a gueixa | Na Loja, comprando 2 ou mais Souvenirs, o mais barato é grátis — mas ela precisa **ter** moedas para pagar todos | `onShopPurchase` (validação + desconto) |
+| **Hirotada**, o sacerdote | Em cada Templo, pode pegar 1 moeda do banco e doá-la (+1 ponto), **além** das 1–3 doadas da própria Reserva | `onTempleDonate` |
+| **Umegae**, a artista de rua | +1 ponto e +1 moeda por Encontro, **antes** do efeito da carta | `beforeEncounter` |
+| **Zen-emon**, o mercador | Uma vez por Loja, compra 1 Souvenir por 1 moeda em vez do preço | `onShopPurchase` |
 
-**Arquitetura:** poderes devem ser implementados como **ganchos (hooks)** no motor,
-não como `if (traveler === 'kinko')` espalhado pelo código:
+> **Moedas iniciais:** estão impressas em cada peça de Viajante (no exemplo do manual,
+> Hiroshige = 3). Devem ser lidas das peças e guardadas no JSON.
+
+**Pontos que o manual deixa em aberto [decisão de design]:**
+- Satsuki: a Refeição grátis vem do **topo da pilha** ou das cartas abertas na
+  Estalagem? O texto diz "da pilha". Ela continua limitada a 1 Refeição por Estalagem.
+- Mitsukuni: o bônus por Conquista de Panorama é contado no momento ou só no fim?
+  O resultado final é o mesmo; afeta só o placar exibido durante o jogo.
+- Kinko + Conquista Gourmet: o Gourmet soma **o valor das cartas** de Refeição
+  ("maior soma de moedas em suas cartas"), então conta o **preço impresso**, não o
+  que Kinko pagou. Isso **resolve** a dúvida: basta somar o preço impresso das cartas.
 
 ```ts
 interface TravelerDef {
   id: string;
   startingCoins: number;
   hooks: Partial<{
-    onInnArrive(ctx): void;
+    onInnArrive(ctx: Ctx, inn: { intermediate: boolean }): void;
     modifyMealCost(cost: number): number;
-    onTempleDonate(ctx): void;
-    onVillageBuy(ctx): PurchasePlan;
-    onEncounterDraw(ctx): EncounterChoice;
-    onEncounterResolved(ctx): void;
-    endGameBonus(player): number;
+    beforeEncounter(ctx: Ctx): void;
+    onEncounterDraw(ctx: Ctx): Promise<CardId>;
+    onShopPurchase(ctx: Ctx, cards: CardId[]): PurchaseQuote;
+    onTempleDonate(ctx: Ctx): void;
+    scoreBonus(p: Player): number;
   }>;
 }
 ```
 
-Isso é o que torna expansões (Crossroads, novos personagens) baratas de adicionar.
+---
+
+## 8. Fim da jornada e pontuação final
+
+O jogo acaba quando **todos chegam a Edo** (e fazem a última Refeição).
+
+### 8.1 Templo
+
+| Colocação em moedas doadas | Pontos |
+|---|---|
+| 1º | 10 |
+| 2º | 7 |
+| 3º | 4 |
+| demais | 2 |
+| doou 0 | 0 |
+
+**Empate:** todos os empatados marcam os pontos da sua colocação (dois empatados em
+1º marcam 10 cada). No exemplo do manual, com 1º isolado e dois empatados em 2º, os dois
+marcam 7.
+
+> **[decisão de design]** O manual não diz qual é a colocação **seguinte** a um empate
+> (dois empatados em 1º: o próximo é "2º" e marca 7, ou "3º" e marca 4?). Recomendo o
+> ranking "denso" (o próximo marca 7) por ser a leitura mais literal de "os pontos da
+> sua colocação" — mas vale deixar isso configurável.
+
+### 8.2 Conquistas de fim de jogo (3 pontos cada)
+
+| Conquista | Critério |
+|---|---|
+| **Gourmet** | Maior soma de preços nas suas cartas de Refeição |
+| **Banhista** | Mais cartas de Águas Termais |
+| **Tagarela** | Mais cartas de Encontro |
+| **Colecionador** | Mais cartas de Souvenir |
+
+Empate em 1º: **cada empatado recebe 3 pontos**. (Digital: a "carta" vira um selo;
+fisicamente há só uma de cada.)
+
+### 8.3 Vencedor
+
+Mais pontos. Empate: **mais cartas de Conquista**. Persistindo o empate, o manual não
+define **[decisão de design: vitória compartilhada]**.
 
 ---
 
-## 8. Fim de jogo e pontuação final
+## 9. Regras para 2 jogadores (Viajante Neutro)
 
-A partida termina quando **todos os jogadores chegam a Edo** e fazem a última refeição.
+- Na preparação entra um **terceiro peão neutro** na Estalagem inicial; a ordem dos três
+  é sorteada.
+- O Neutro também precisa ser movido quando está mais atrás. **Quem move é o jogador
+  cujo Viajante está na frente.**
+- O Neutro não pega nada nos espaços, exceto:
+  - **Templo:** pega 1 moeda do banco e a coloca na área da cor dele → ele participa da
+    premiação final do Templo.
+  - **Estalagem:** com 2 jogadores, o primeiro a chegar compra **4** Refeições (o Neutro
+    conta como jogador). Quando o Neutro chega, quem o moveu pega as Refeições restantes e
+    **descarta uma aleatoriamente** embaixo da pilha, sem revelar.
+- O manual destaca: os movimentos do Neutro são a **chave da vitória** em 2 jogadores —
+  serve para bloquear espaços e "roubar" Refeições.
 
-Pontuação final (além do que já foi marcado durante o jogo):
-
-1. **Templo** — ranking de doações totais:
-   - 1º lugar: **10** · 2º: **7** · 3º: **4** · demais que doaram ≥1: **2**
-   - Quem não doou nada não recebe.
-   - Empate: todos os empatados recebem a pontuação da posição **(verificar regra
-     exata de empate no manual)**.
-2. **Conquistas de fim de jogo** — **3 pontos** cada, empatados recebem todos:
-   - **Gourmet** — quem gastou mais moedas em refeições
-   - **Banhista** — quem tem mais cartas de fonte termal
-   - **Tagarela** — quem tem mais cartas de encontro
-   - **Colecionador** — quem tem mais cartas de lembrança
-3. Bônus de viajante (Mitsukuni).
-
-**Desempate final:** mais cartas de conquista **(verificar)**.
+**Digital:** o Neutro é um `Player` com `controller: 'neutral'`; quando ele for o
+ativo, o motor pede o movimento ao jogador da frente (humano ou IA).
 
 ---
 
-## 9. Variante de 2 jogadores
+## 10. Variantes oficiais (todas combináveis, inclusive com 2 jogadores)
 
-O jogo base inclui um **viajante neutro** (sem poder) que ocupa casas e bloqueia.
-Quando o neutro é o último na estrada, um dos jogadores o move **(verificar quem
-decide e as restrições de movimento)**. Digital: tratar como `Player` com
-`controller: 'neutral'` e uma política de movimento simples.
+| Variante | Regra | Parâmetro |
+|---|---|---|
+| **Jornada de Iniciação** | Sem peças de Viajante; todos começam com 7 moedas | `useTravelers=false, startingCoins=7` |
+| **Viagem de Volta** | Jornada de Edo para Kyoto | `direction='reverse'` (inverter o array do tabuleiro) |
+| **Gastronomia** | O primeiro na Estalagem compra Refeições = nº de jogadores (sem o +1) | `mealsRevealed=n` |
+| **Preparativos** | Ajuste das moedas iniciais conforme a ordem de saída de Kyoto. Exemplo com 4: último a sair +2, terceiro +1, segundo normal, primeiro −1 | tabela por nº de jogadores |
+
+> Para a variante *Preparativos*, o manual mostra a tabela em ícones (+2, +1, 0, −1, −2…).
+> O exemplo com 4 jogadores é explícito; a tabela de 5 (provavelmente até −2) deve ser
+> confirmada na ilustração.
 
 ---
 
-## 10. Máquina de estados
+## 11. Máquina de estados
 
 ```
 SETUP
-  └─ TRAVELER_DRAFT (simultâneo)
-       └─ ROUND_LOOP
-            ├─ DETERMINE_ACTIVE (quem está mais atrás)
-            ├─ CHOOSE_MOVE (input do jogador / IA)
-            ├─ RESOLVE_SPACE
-            │    ├─ VILLAGE_SHOP (input: quais comprar)
-            │    ├─ TEMPLE_DONATE (input: 1–3)
-            │    ├─ ENCOUNTER (input só se Yoshiyasu / Hiroshige)
-            │    ├─ INN_MEAL (input: qual refeição ou nenhuma)
-            │    └─ automáticos (fazenda, panorama, fonte)
-            ├─ CHECK_ACHIEVEMENTS (panoramas)
-            └─ se todos na estalagem → END_OF_SEGMENT
-                   └─ se estalagem = Edo → END_GAME_SCORING → RESULTS
+ └─ TRAVELER_PICK (simultâneo, oculto)
+     └─ SHUFFLE_KYOTO_ORDER
+         └─ LOOP
+             ├─ ACTIVE = mais atrás (Neutro → controlado pelo jogador da frente)
+             ├─ CHOOSE_MOVE
+             ├─ RESOLVE_SPACE
+             │   ├─ SHOP          → input: quais comprar
+             │   ├─ TEMPLE        → input: 1–3 (+ Hirotada: sim/não)
+             │   ├─ ENCOUNTER     → input: Yoshiyasu escolhe; Guia com panorama completo escolhe tipo
+             │   ├─ INN           → poderes (Hiroshige/Chuubei/Satsuki) → REFEIÇÃO (input)
+             │   └─ automáticos   → fazenda, panorama, termas
+             ├─ CHECK_PANORAMA_ACHIEVEMENT
+             └─ se todos na Estalagem:
+                   ├─ refeições não compradas → fundo da pilha
+                   └─ se Edo → FINAL_SCORING → RESULTS
 ```
 
-Toda ação é um **comando** serializável:
+Toda ação do jogador é um comando serializável aplicado por uma função pura:
 
 ```ts
 type Action =
   | { type: 'PICK_TRAVELER'; player: Id; traveler: string }
-  | { type: 'MOVE'; player: Id; to: number }
-  | { type: 'BUY_SOUVENIRS'; player: Id; cardIds: string[] }
-  | { type: 'DONATE'; player: Id; amount: 1 | 2 | 3 }
-  | { type: 'CHOOSE_ENCOUNTER'; player: Id; cardId: string }
-  | { type: 'CHOOSE_PANORAMA'; player: Id; kind: PanoramaKind }
-  | { type: 'BUY_MEAL'; player: Id; cardId: string | null };
+  | { type: 'MOVE'; player: Id; to: number }          // inclui mover o Neutro
+  | { type: 'BUY_SOUVENIRS'; player: Id; cards: CardId[]; zenEmonCard?: CardId }
+  | { type: 'DONATE'; player: Id; amount: 1 | 2 | 3; hirotadaBonus?: boolean }
+  | { type: 'CHOOSE_ENCOUNTER'; player: Id; card: CardId }
+  | { type: 'CHOOSE_PANORAMA'; player: Id; kind: 'sea' | 'mountain' | 'paddy' }
+  | { type: 'MEAL'; player: Id; card: CardId | null; acceptSatsukiFree?: boolean };
 
-function reduce(state: GameState, action: Action): GameState; // função pura
+function reduce(state: GameState, action: Action): GameState;
 ```
 
-Função pura + ações serializáveis = de graça: **desfazer**, **replay**, **salvar/carregar**,
-**multijogador em rede** (só trafegam ações), **testes determinísticos**.
+Isso dá, praticamente de graça: desfazer, salvar/carregar, replay, multijogador
+(só trafegam ações) e testes determinísticos.
 
 ---
 
-## 11. Modelo de estado completo
+## 12. Modelo de estado
 
 ```ts
 interface GameState {
   seed: string;
-  rngCursor: number;
+  config: { players: number; variants: VariantFlags };
   board: Space[];
-  players: Player[];
-  decks: {
-    souvenirs: CardId[]; meals: CardId[];
-    hotSprings: CardId[]; encounters: CardId[];
-  };
-  revealed: { mealsAtInn: CardId[]; village: CardId[] }; // cartas abertas no momento
+  players: Player[];               // inclui o Neutro em 2 jogadores
+  decks: { souvenir: CardId[]; meal: CardId[]; hotSpring: CardId[]; encounter: CardId[] };
+  panoramaSupply: Record<'sea'|'mountain'|'paddy', number[]>;
+  shopReveal: CardId[];            // 3 cartas da Loja em aberto
+  innMeals: CardId[];              // ocultas: só visíveis para quem já chegou
   temple: Record<PlayerId, number>;
-  achievementsClaimed: Partial<Record<'sea'|'mountain'|'paddy', PlayerId>>;
+  panoramaAchievement: Partial<Record<'sea'|'mountain'|'paddy', PlayerId>>;
   arrivalCounter: number;
   phase: Phase;
-  pendingInput?: PendingInput; // o que o motor está esperando
+  pending?: PendingInput;
   log: LogEntry[];
 }
 
 interface Player {
-  id: string;
-  traveler: string;
-  controller: 'human' | 'ai' | 'neutral' | 'remote';
+  id: Id;
+  controller: 'human' | 'ai' | 'remote' | 'neutral';
+  traveler?: string;
   position: number;
   arrivalOrder: number;
   coins: number;
   score: number;
-  panoramas: { sea: number; mountain: number; paddy: number }; // seções obtidas
-  souvenirs: CardId[][];   // lista de conjuntos
-  mealsEaten: CardId[];
-  moneySpentOnMeals: number;
+  panoramas: { sea: number; mountain: number; paddy: number };
+  souvenirSets: CardId[][];
+  meals: CardId[];
   hotSprings: CardId[];
   encounters: CardId[];
   achievements: string[];
 }
 ```
 
-Obs.: as moedas **gastas em refeição** precisam de um contador próprio (conquista
-Gourmet) — não dá para derivar do preço impresso se houver descontos (Kinko).
-Confirmar no manual se o Gourmet conta o preço pago ou o preço impresso.
-
 ---
 
-## 12. Inteligência artificial (bots)
+## 13. Informação oculta
 
-O jogo tem informação quase completa e baixo fator de ramificação (≤ ~10 movimentos
-por turno), o que torna a IA viável sem aprendizado de máquina.
+O jogo é quase todo aberto, exceto:
 
-**Nível fácil:** escolhe aleatoriamente entre os movimentos legais, com viés para
-casas próximas.
-
-**Nível médio — heurística de valor por casa:**
-
-```
-valor(casa) = ganho_esperado(casa)
-            − custo_tempo × (distância − 1)        // casas puladas = ações perdidas
-            + bônus_negação × valor_para_oponente(casa)
-```
-
-- `ganho_esperado` usa o estado do jogador: próxima seção de panorama vale n,
-  aldeia vale o melhor encaixe esperado em conjunto, templo considera a corrida
-  pelo ranking, fazenda vale mais quando está sem moedas antes de estalagem etc.
-- Ajuste de pesos por viajante (Kinko valoriza moedas para comer; Mitsukuni
-  persegue conquistas e fontes).
-
-**Nível difícil:** Monte Carlo (MCTS ou rollouts com a heurística média) com
-*determinização* das cartas ocultas — embaralha os baralhos restantes N vezes e
-simula até o fim do trecho.
-
----
-
-## 13. Interface e UX
-
-### Telas
-1. **Lobby** — local (passe o celular), contra bots, online.
-2. **Draft de viajante** — duas cartas, poder explicado em uma linha.
-3. **Tabuleiro** — estrada com rolagem horizontal; casas legais destacadas;
-   prévia do ganho ao tocar/hover ("+3 pontos, panorama Mar 3/5").
-4. **Modais de decisão** — aldeia (3 cartas, total e pontos resultantes), templo
-   (slider 1–3), refeição (cartas com preço; pratos já comidos desabilitados).
-5. **Painel do jogador** — moedas, pontos, panoramas em progresso, conjuntos
-   de lembrança, contagem para cada conquista (com quem está liderando).
-6. **Resultados** — quebra da pontuação por categoria (gráfico empilhado).
-
-### Princípios
-- **Sempre mostrar quem joga a seguir** e por quê ("Você está mais atrás").
-- **Pré-visualizar a consequência** de cada casa antes de confirmar.
-- Tabuleiro calmo e contemplativo — o jogo é sobre apreciar a viagem; animações
-  lentas, som ambiente, nada de pressa.
-- Celular: tabuleiro em paisagem; ações em *bottom sheet*.
-- Acessibilidade: tipos de casa distinguidos por **ícone + cor** (não só cor),
-  leitores de tela descrevendo cada casa, tamanho mínimo de toque 44pt.
-
----
-
-## 14. Multijogador online
-
-- Servidor autoritativo roda o mesmo `reduce` (TypeScript compartilhado).
-- Cliente envia `Action`; servidor valida (`isLegal`) e retransmite o estado.
-- Informação oculta: os baralhos ficam só no servidor; o cliente recebe
-  apenas as cartas reveladas.
-- Jogo é assíncrono por natureza (sem simultaneidade além do draft) — dá para
-  suportar partidas "por turnos" com notificação push.
-- Reconexão: o estado é a seed + lista de ações, então reconstrói rápido.
-
----
-
-## 15. Casos-limite que o motor precisa cobrir (lista para testes)
-
-1. Jogador sem moedas na aldeia/estalagem/templo.
-2. Baralho de lembranças/refeições/encontros/fontes esgotado → reembaralhar descarte ou
-   pular efeito **(verificar)**.
-3. Encontro de Guia para panorama já completo.
-4. Hiroshige na estalagem com todos os panoramas completos.
-5. Dois jogadores completando panoramas no mesmo turno (impossível — turnos são
-   sequenciais — mas Hiroshige + estalagem exige ordem definida).
-6. Satsuki recusando a refeição gratuita.
-7. Sasayakko comprando 3 cartas de preços iguais.
-8. Casa dupla em partida de 3 jogadores (segundo lugar não existe).
-9. Empates em todas as conquistas e no templo.
-10. Jogador que só pode ir para a estalagem.
-11. Variante de 2 jogadores com o neutro sendo o último.
-12. Refeições reveladas insuficientes para todos (ninguém é obrigado a comer).
-
----
-
-## 16. Stack sugerida (alinhada a este repositório)
-
-- **Motor:** TypeScript puro em `src/engine/` (sem dependência de UI) — o mesmo padrão
-  já usado em `src/systems/` neste projeto.
-- **Cliente:** Expo (SDK 57) + expo-router; tabuleiro com `react-native-skia` ou SVG;
-  animações com Reanimated.
-- **Dados:** tabuleiro, cartas e viajantes em JSON versionado.
-- **Testes:** Jest com seeds fixas + testes de propriedade (fast-check) sobre
-  `legalMoves` e somas de pontuação.
-- **Online:** servidor Node com WebSocket (ou Colyseus) reaproveitando o motor.
-
----
-
-## 17. Roteiro de desenvolvimento
-
-| Fase | Entrega |
+| O que é oculto | Quem vê |
 |---|---|
-| 1 | Motor de regras + testes (sem UI), simulando partidas completas de bots |
-| 2 | Hot-seat local com UI mínima |
-| 3 | Bots fácil/médio |
-| 4 | Arte, som, animações, tutorial interativo |
-| 5 | Online assíncrono |
-| 6 | Conteúdo extra (novos viajantes, tabuleiros) via JSON |
+| Ordem das pilhas | ninguém |
+| Refeições na Estalagem | só quem já chegou nela (cada um vê o que sobrou ao chegar) |
+| Carta rejeitada por Yoshiyasu | só ele |
+| Carta descartada pelo Neutro na Estalagem | ninguém |
+| Peça de Viajante não escolhida | só o dono (ou ninguém) |
+
+No online, essas informações ficam **só no servidor**.
 
 ---
 
-## 18. Propriedade intelectual — importante
+## 14. Casos-limite (lista para testes)
 
-Mecânicas de jogo, em geral, **não são protegidas por direito autoral**; já o
-**nome "Tokaido", a arte, os textos das cartas, os nomes dos personagens e a
-identidade visual** são da Funforge e dos artistas. Ou seja:
+1. Jogador com 0 moedas: não pode parar em Loja nem Templo.
+2. Sasayakko precisa ter dinheiro para o total, mesmo com o desconto.
+3. Zen-emon só usa o poder 1 vez por Loja; combinação com Sasayakko não se aplica (são personagens diferentes).
+4. Guia (Annaibito) de um panorama já completo → escolhe outro tipo; e se **todos** estiverem completos? **[decisão de design]** (sem efeito).
+5. Hiroshige numa Estalagem com todos os panoramas completos → sem efeito **[decisão de design]**.
+6. Conquista de Panorama ganha via Guia ou Hiroshige também conta.
+7. Satsuki recusando a Refeição grátis e comprando outra.
+8. Ninguém consegue comer (falta de dinheiro ou pratos repetidos) — as cartas voltam para o fundo.
+9. Espaço duplo em 2 ou 3 jogadores (segundo lugar inexistente).
+10. Pilha esgotada (Souvenir, Encontro, Águas Termais, Refeição) — o manual não trata.
+    **[decisão de design]**: recomendação = o efeito não acontece; registrar no log.
+11. Empates no Templo (incluindo com o Neutro) e em todas as Conquistas.
+12. Empate final → mais Conquistas → depois, vitória compartilhada.
+13. Jogador que continua sendo o último após mover joga de novo.
+14. Variante *Viagem de Volta*: os poderes "Estalagens intermediárias" continuam sendo as 3 do meio.
 
-- Para **publicar** uma versão digital de *Tokaido*, é preciso **licença da Funforge**.
-- Para estudo, protótipo privado ou exercício de aula, o motor pode ser construído
-  com arte e nomes provisórios.
-- O caminho mais seguro **e** mais interessante: usar este relatório como
-  **gramática de mecânicas** e vestir o sistema com um mundo próprio — outra
-  estrada, outras paisagens, outros viajantes, outro tema simbólico. Como o motor
-  foi desenhado orientado a dados (tabuleiro, cartas e poderes em JSON), trocar o
-  mundo não exige reescrever as regras.
+---
 
-### Checklist do que conferir no manual físico antes de codar
-- [ ] Moedas iniciais de cada viajante
-- [ ] Quantidade e preços de cada carta de lembrança e refeição
-- [ ] Distribuição 2/3 das fontes termais
-- [ ] Composição exata do baralho de encontros
-- [ ] Desempate do templo e da partida
-- [ ] Regra do viajante neutro em 2 jogadores
-- [ ] Gourmet: preço pago ou impresso
-- [ ] Comportamento com baralho esgotado
-- [ ] Layout exato das casas do tabuleiro (para o JSON)
+## 15. IA (adversários)
+
+Turno com poucas opções (geralmente menos de 10 espaços legais) → IA viável sem
+aprendizado de máquina.
+
+- **Fácil:** escolhe aleatoriamente, com tendência a espaços próximos.
+- **Médio:** heurística
+  `valor = ganho_imediato + valor_futuro_de_moedas − custo_de_pular × espaços_pulados + bônus_de_bloqueio`,
+  com pesos por personagem (Kinko valoriza comida; Mitsukuni, termas e conquistas;
+  Hirotada, templo).
+- **Difícil:** rollouts de Monte Carlo até o fim do trecho, embaralhando as pilhas
+  ocultas a cada simulação (determinização).
+- **Neutro (2 jogadores):** quem move escolhe o espaço que mais prejudica o adversário
+  (bloquear o melhor espaço dele, levar o Neutro à Estalagem antes dele para descartar
+  uma Refeição).
+
+---
+
+## 16. Interface e UX
+
+**Telas:** Lobby (local / contra bots / online) → Escolha de Viajante → Tabuleiro →
+Modais de decisão → Resultado.
+
+- Tabuleiro em rolagem horizontal; espaços legais destacados; **pré-visualização do
+  ganho** ao tocar ("+3 pontos — Mar 3/5").
+- Indicador permanente de **quem joga e por quê** ("Você está mais atrás").
+- Painel do jogador: moedas, pontos, panoramas, conjuntos de Souvenir, corrida de
+  cada Conquista (quem lidera), doações no Templo.
+- Loja: 3 cartas, total a pagar e pontos que cada uma renderia.
+- Estalagem: cardápio com pratos já provados desabilitados; esconder o cardápio de
+  quem ainda não chegou.
+- Resultado: pontuação quebrada por categoria — o manual sugere que a coleção permite
+  recontar tudo; no digital isso vira uma tela de "recontagem animada".
+- Tom contemplativo: animações lentas, som ambiente; o jogo é sobre apreciar a viagem.
+- Acessibilidade: tipos de espaço por **ícone + cor**, toque mínimo de 44 pt, leitura
+  por leitor de tela.
+
+---
+
+## 17. Multijogador online
+
+- Servidor autoritativo executando o mesmo `reduce`.
+- Cliente envia ações; servidor valida e devolve o estado **filtrado por jogador**
+  (seção 13).
+- Sem ações simultâneas além da escolha de Viajante → funciona bem de forma
+  assíncrona (partidas por turnos com notificação).
+
+---
+
+## 18. Pontos ainda em aberto (checklist final)
+
+Resolvidos pelo manual: regras de movimento e de espaço duplo; moeda mínima para Loja
+e Templo; Gourmet usa o preço impresso; Templo com empates na colocação; desempate final;
+regra de 2 jogadores; variantes; poderes dos 10 Viajantes; quantidade de cada componente.
+
+Ainda dependem das peças físicas ou de uma decisão:
+- [ ] Moedas iniciais de cada Viajante (impressas nas peças)
+- [ ] Preço e tipo de cada um dos 24 Souvenirs; preço e nome das 25 Refeições
+- [ ] Distribuição 2/3 das 12 Águas Termais
+- [ ] Composição das 14 cartas de Encontro
+- [ ] Layout das casas do tabuleiro (para o JSON)
+- [ ] Tabela da variante *Preparativos* para 5 jogadores
+- [ ] Pilha esgotada, colocação após empate no Templo, Guia com tudo completo — decisões de design
+
+---
+
+## 19. Propriedade intelectual
+
+Mecânicas, em geral, não são protegidas por direito autoral; já o **nome *Tokaido*,
+a arte, os textos das cartas, os nomes dos personagens e a identidade visual** são da
+Funforge (e, no Brasil, licenciados pela Galápagos). Publicar uma versão digital com
+esses elementos exige **licença**. Para estudo ou protótipo privado não há problema.
+Um projeto próprio pode usar essa estrutura de mecânicas com tema, arte e nomes
+originais.
