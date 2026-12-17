@@ -3,8 +3,10 @@
 > Relatório técnico-funcional: mecânicas, regras, conteúdos, casos-limite e o que
 > seria necessário para implementar o jogo em software.
 >
-> **Fonte:** *Livro de Regras* oficial em português (Funforge / Galápagos Jogos,
-> edição 2016, 8 páginas). Onde o manual **não** responde algo, o relatório diz isso
+> **Fontes:** (1) *Livro de Regras* oficial em português (Funforge / Galápagos Jogos,
+> edição 2016, 8 páginas) — fonte das regras; (2) *Tokaido Character Guide (Crossroads
+> and Matsuri)*, de Alex Krasny (agreeordie.com, 18/04/2018) — fonte das moedas
+> iniciais e dos personagens das expansões (seção 20). Onde o manual **não** responde algo, o relatório diz isso
 > explicitamente e marca como **[decisão de design]** — são pontos que o
 > desenvolvedor precisa decidir ou confirmar olhando os componentes físicos.
 
@@ -20,7 +22,7 @@
 | Idade | 8+ |
 | Mecânicas centrais | ordem de turno pela posição ("quem está mais atrás joga"), movimento livre com bloqueio de espaços, coleção de conjuntos, poderes assimétricos, maiorias (Templo e Conquistas), pontuação imediata |
 | Versão digital oficial existente | *Tokaido* (Funforge Digital) — útil como referência de UX |
-| Expansões | *Crossroads*, *Matsuri*, edições *Deluxe*/*Collector*, spin-off *Tokaido Duo* (fora do escopo deste relatório) |
+| Expansões | *Crossroads*, *Matsuri*, edições *Deluxe*/*Collector*, spin-off *Tokaido Duo*. Personagens de *Crossroads* e *Matsuri* na seção 20 |
 
 ---
 
@@ -287,8 +289,25 @@ O primeiro a chegar tem mais opções — essa é a recompensa por correr.
 | **Umegae**, a artista de rua | +1 ponto e +1 moeda por Encontro, **antes** do efeito da carta | `beforeEncounter` |
 | **Zen-emon**, o mercador | Uma vez por Loja, compra 1 Souvenir por 1 moeda em vez do preço | `onShopPurchase` |
 
-> **Moedas iniciais:** estão impressas em cada peça de Viajante (no exemplo do manual,
-> Hiroshige = 3). Devem ser lidas das peças e guardadas no JSON.
+**Moedas iniciais** (impressas nas peças; valores do guia de Alex Krasny, batendo com
+o exemplo do manual, em que Hiroshige = 3):
+
+| Viajante | Moedas |
+|---|---|
+| Satsuki | 2 |
+| Hiroshige | 3 |
+| Chuubei | 4 |
+| Sasayakko | 5 |
+| Umegae | 5 |
+| Mitsukuni | 6 |
+| Zen-emon | 6 |
+| Kinko | 7 |
+| Hirotada | 8 |
+| Yoshiyasu | 9 |
+
+O desenho é claro: **quanto mais forte o poder, menos moedas.** Satsuki (refeição grátis)
+começa com 2, e Yoshiyasu (poder fraco) começa com 9. Isso precisa ser mantido em
+qualquer rebalanceamento.
 
 **Pontos que o manual deixa em aberto [decisão de design]:**
 - Satsuki: a Refeição grátis vem do **topo da pilha** ou das cartas abertas na
@@ -526,6 +545,32 @@ aprendizado de máquina.
   (bloquear o melhor espaço dele, levar o Neutro à Estalagem antes dele para descartar
   uma Refeição).
 
+### 15.1 Modelo de valor (base para a heurística e para balanceamento)
+
+O guia de Alex Krasny propõe um modelo simples para medir a força de cada personagem.
+Ele também serve como **função de avaliação da IA** e como ferramenta para ajustar
+personagens novos:
+
+| Componente | Valor |
+|---|---|
+| Cada moeda | **≈ 3 pontos** (conversão típica de moeda em ponto ao longo da partida) |
+| "Rico" (começa com 6+ moedas) | +3 — pode reservar 3 para a refeição e ainda gastar 3 livremente, sem depender de Fazenda |
+| "Consistente" (poder que ninguém consegue bloquear, ex.: ativa na Estalagem) | +3 |
+| Vantagem rumo a uma Conquista | +2 (a Conquista vale 3; espera-se ganhar ~2/3 das vezes) |
+| Valor médio de um Encontro | ≈ 3,5 pontos |
+| Valor médio de uma Água Termal | 2,5 pontos |
+| Desempate entre personagens de mesma força | mais moedas iniciais |
+
+Exemplos do jogo base no ranking do autor (posição entre 32 personagens): Kinko 4º
+(41 pts), Hirotada 5º (35), Yoshiyasu 7º e Zen-emon 8º (32), Chuubei 10º (27,5),
+Mitsukuni 13º (27), Sasayakko 17º (26), Satsuki 18º (25,5), Umegae 21º e
+Hiroshige 24º (23).
+
+**Uso no digital:** (a) a IA média pode usar "1 moeda = 3 pontos" para comparar
+Fazenda × Loja × Templo; (b) num modo competitivo, sortear os 2 viajantes do draft
+evitando pares com diferença grande de força; (c) testar personagens novos com
+simulação de milhares de partidas entre bots e comparar com essa tabela.
+
 ---
 
 ## 16. Interface e UX
@@ -566,7 +611,7 @@ e Templo; Gourmet usa o preço impresso; Templo com empates na colocação; dese
 regra de 2 jogadores; variantes; poderes dos 10 Viajantes; quantidade de cada componente.
 
 Ainda dependem das peças físicas ou de uma decisão:
-- [ ] Moedas iniciais de cada Viajante (impressas nas peças)
+- [x] Moedas iniciais de cada Viajante (resolvido pelo guia de personagens)
 - [ ] Preço e tipo de cada um dos 24 Souvenirs; preço e nome das 25 Refeições
 - [ ] Distribuição 2/3 das 12 Águas Termais
 - [ ] Composição das 14 cartas de Encontro
@@ -584,3 +629,109 @@ Funforge (e, no Brasil, licenciados pela Galápagos). Publicar uma versão digit
 esses elementos exige **licença**. Para estudo ou protótipo privado não há problema.
 Um projeto próprio pode usar essa estrutura de mecânicas com tema, arte e nomes
 originais.
+
+---
+
+## 20. Expansões: personagens de *Crossroads* e *Matsuri*
+
+> **Fonte e limite:** guia de estratégia de Alex Krasny (agreeordie.com, 2018). É um
+> texto de **análise**, não um manual. Ele descreve os 22 personagens novos e cita várias
+> regras das expansões de passagem, mas **não** traz as regras completas. Para
+> implementar as expansões, ainda é necessário o manual de *Crossroads* e o de *Matsuri*.
+
+### 20.1 O que *Crossroads* muda (reconstruído a partir das menções no guia)
+
+*Crossroads* transforma cada tipo de espaço em uma **escolha entre duas ações** — é por
+isso que alguns personagens têm como poder "fazer as duas ações" num espaço.
+
+| Espaço | Novidade citada no guia |
+|---|---|
+| Templo | escolher entre **doar** ou **comprar um Amuleto** |
+| Encontro | escolher entre **comprar uma carta de Caligrafia** ou **ter um Encontro** ("meet a friend") |
+| Loja | além dos Souvenirs, **Objetos Lendários** (Espadas por 3; Emaki e Shodo por 1; Ema e Buppatsu por 2) |
+| Fazenda | receber 3 moedas **ou apostar** no **dado da sorte** (faces: 0, ×1, ×2, ×3, ×3, ×4) |
+| Panorama | **flores de cerejeira** (6 no total; "expiram" quando a 6ª é pega) que dão moeda |
+| Águas Termais | aparece também a opção de **casa de banho** (*bathhouse*), que custa 1 moeda |
+
+**Cartas de Caligrafia citadas** (pontuação de fim de jogo / objetivos): Perfeição
+(*Perfection*, ponto por caligrafia e por conquista), Contemplação (*Contemplation*,
+panoramas), Nostalgia (*Nostalgia*, souvenirs), Jejum (*Fasting*, refeições não feitas),
+Paciência (*Patience*), Previdência (*Foresight*, moedas guardadas no fim).
+
+**Amuletos citados** (efeito de uso único): Fortuna (*Fortune*, aposta), Hospitalidade
+(*Hospitality*, refeição grátis), Devoção (*Devotion*, doação ao Templo atrelada a moedas
+gastas numa compra), Amizade (*Friendship*, parada extra), Saúde (*Health*, fazer duas
+ações numa parada), Vitalidade (*Vitality*).
+
+> Os efeitos exatos de Caligrafias e Amuletos estão **resumidos pelo autor**; os números
+> precisam vir das cartas. *Matsuri* (festival) também tem regras próprias que o guia não
+> descreve — só os personagens.
+
+**Impacto na arquitetura:** o motor descrito nas seções 10–12 aguenta essas mudanças se:
+- cada espaço tiver uma **lista de ações possíveis** (e não um efeito fixo);
+- existir um inventário de **itens de uso único** (Amuletos) com gatilhos;
+- existir pontuação de fim de jogo **por objetivos** (Caligrafias);
+- existir um **dado** no gerador aleatório com semente (aposta na Fazenda).
+
+### 20.2 Personagens de *Crossroads* (6)
+
+| Personagem | Moedas | Poder | Força* |
+|---|---|---|---|
+| Nampo, o gourmet | 2 | +1 ponto por moeda gasta em refeições | 16 (32º) |
+| Miyataka, a supersticiosa | 4 | Faz as **duas** ações no Templo | 18 (30º) |
+| Kita, a velha senhora | 4 | Faz as **duas** ações no Encontro | 21 (27º) |
+| Daigoro, o menino | 3 | Recebe 1 Souvenir aleatório em cada Estalagem intermediária | 24,5 (20º) |
+| Gotozaemon, o vendedor de souvenirs | 0 | +1 moeda a cada parada em Panorama | 27 (16º) |
+| Jirocho, o yakuza | 5 | Pode apostar 1 moeda (dado da sorte) em cada Estalagem intermediária | 28,5 (9º) |
+
+### 20.3 Personagens de *Matsuri* (16)
+
+| Personagem | Moedas | Poder | Força* |
+|---|---|---|---|
+| Kamui, o andarilho | 3 | +3 pontos em cada Estalagem intermediária e na final se **não** comprar refeição | 18 (31º) |
+| Suseri, a erudita | 3 | No fim, +1 ponto por **tipo diferente** de carta na coleção (12 tipos possíveis) | 21 (29º) |
+| Mari, a poetisa | 4 | No Templo, 2 pontos por moeda doada (em vez de 1); Amuletos de graça | 21 (28º) |
+| Iyasaka, o trabalhador | 5 | Na Fazenda: +1 moeda se pegar as 3, ou pode rolar de novo o dado se apostar | 21 (26º) |
+| Chihaya, a banhista | 3 | Recebe 1 carta de Águas Termais em cada Estalagem intermediária | 21,5 (25º) |
+| Kidzuna, a cozinheira | 3 | Nas Estalagens intermediárias, pode comprar uma 2ª refeição: revela o topo da pilha e decide se paga | 23 (23º) |
+| Rakuren, o colecionador | 5 | Na Loja, pode tirar 4 Souvenirs + 1 Objeto Lendário aleatórios em vez da oferta normal | 23 (22º) |
+| Marihito, o escritor | 5 | No fim, **dobra** uma de suas cartas de Caligrafia | 25 (19º) |
+| Kushinada, a viajante do mundo | 4 | No início, cada outro jogador lhe dá 1 moeda; pode ver em segredo as Caligrafias e Amuletos dos outros | 24–31 (15º) |
+| Yashima, a nobre | 4 | Recebe 1 Amuleto aleatório em cada Estalagem intermediária | 27 (14º) |
+| Mutsumi, o brutamontes | 7 | Nas 4 primeiras Estalagens, **sai primeiro**, independentemente da ordem de chegada | 27 (12º) |
+| Titia, a turista holandesa | 6 | Souvenirs de arte e Objetos Lendários custam 1 a menos | 27 (11º) |
+| Ayumu, o caminhante | 5 | Toda refeição custa 1 moeda; Souvenirs de pequenos objetos são grátis | 35 (6º) |
+| Misaki, o discípulo | 4 | Sempre que **qualquer** viajante para num Templo, Misaki pega 1 moeda do banco | 33–42 (3º) |
+| Takeru, o conselheiro | 4 | Sempre que **qualquer** viajante para num Encontro, Takeru pega 1 moeda do banco | 36–42 (2º) |
+| Musubi, o ladino | 6 | Nas Estalagens intermediárias, pega 1 moeda de cada um dos dois vizinhos na fila (ou do banco, se não puder) | 48 (1º) |
+
+\* Força = nota de poder calculada pelo autor (modelo da seção 15.1) e posição no ranking
+dos 32 personagens. É uma estimativa, não um dado oficial.
+
+### 20.4 O que esses personagens pedem do motor
+
+Os poderes novos usam **gatilhos que o jogo base não tem**. O sistema de ganchos da
+seção 7 precisa ganhar estes:
+
+| Gatilho novo | Personagens |
+|---|---|
+| Quando **outro** jogador para num espaço (`onAnyPlayerStop`) | Misaki, Takeru |
+| Ao configurar a partida, mexendo nos outros jogadores (`onSetup`) | Kushinada |
+| Mudar a **ordem de saída** da Estalagem (`overrideInnDeparture`) | Mutsumi |
+| Ler a **posição na fila** da Estalagem e os vizinhos (`onInnArrive` com contexto da fila) | Musubi |
+| Fazer as duas ações de um espaço de escolha (`allowBothActions`) | Miyataka, Kita |
+| Substituir a oferta da Loja (`replaceShopOffer`) | Rakuren |
+| Refeição extra antes da refeição normal | Kidzuna |
+| Pontuação de fim de jogo baseada na coleção inteira | Suseri, Marihito, Kamui |
+| Ver informação oculta dos outros | Kushinada |
+| Desconto por tipo de Souvenir | Titia, Ayumu |
+| Rolar o dado de novo | Iyasaka |
+
+**Pontos de atenção para a UI:**
+- Musubi e Mutsumi mexem com a **fila da Estalagem**, então ela precisa ficar
+  visível e clara.
+- O poder de Kushinada depende de **informação oculta por jogador**, o que reforça a
+  necessidade do estado filtrado por jogador (seção 13).
+- Misaki e Takeru ganham moedas **no turno dos outros**, então a interface precisa de
+  notificações discretas desses ganhos.
+
