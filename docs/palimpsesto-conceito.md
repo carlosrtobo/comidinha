@@ -185,22 +185,29 @@ mesmo sistema**, com uma leitura própria do mesmo mapa.
 
 ---
 
-## 8. Decisões em aberto
+## 8. Decisões
 
-| # | Decisão | Opções |
-|---|---|---|
-| **D1** | Recorte do caminho | (a) só o Caminho Velho, Paraty → Ouro Preto; (b) só a travessia da serra, Paraty → vale do Paraíba, mais curta e mais densa; (c) incluir um ramal do Peabiru |
-| **D2** | Formato | (a) tabuleiro físico; (b) digital; (c) os dois, com o digital como protótipo |
-| **D3** | Quantas camadas | (a) três; (b) quatro, incluindo uma camada **futura** (o que o caminho vai virar?) |
-| **D4** | Peso da crítica | (a) implícita, só na mecânica (Marcas); (b) explícita, com cartas e textos de contexto |
-| **D5** | Relação com o seu mundo de fantasia | (a) jogo realista; (b) frestas de folclore nos encontros; (c) separado do mundo Apmas |
-| **D6** | Público | (a) hobby/adulto; (b) também escolas (o tema tem grande uso didático) |
+### Tomadas (17/12/2026)
+
+| # | Decisão | Escolha | Consequência para o projeto |
+|---|---|---|---|
+| **D1** | Recorte | **Caminho Velho inteiro**, Paraty → Ouro Preto (~710 km) | 4 trechos e 5 pousos; proposta inicial: Paraty → Cunha → Garganta do Embaú → São João del-Rei → Ouro Preto (validar na pesquisa) |
+| **D2** | Formato | **Digital**, mas simulando a experiência física; **vários jogadores, cada um no seu celular** | Visual de peças, cartas e mesa reais; arquitetura com servidor e estado filtrado por jogador (relatório do *Tokaido*, seções 13 e 17) |
+| **D3** | Camadas | **Três**: Presente, Colônia, Trilha | — |
+| **D4** | Crítica | **Na mecânica e também nos textos e cartas** | Cartas e encontros com texto de contexto; exige revisão histórica |
+| **D5** | Fantástico | **Entidades mágicas e encantadas podem aparecer, mas não como folclore** | Categoria própria, as **Presenças**: entidades originais, nascidas do caminho e das suas camadas, tratadas como presenças reais do lugar. Nada de Saci, Curupira etc. |
+| **D6** | Público | **Hobby e escola** | Regras em camadas de complexidade (modo introdutório) e material de apoio para professores |
+
+### Ainda em aberto
+
+- O papel mecânico das Presenças (eventos? encontros especiais? efeitos sobre a raspagem?).
+- O peso exato das Marcas (3.5) e a pontuação das Memórias (3.3), que dependem de teste.
 
 ---
 
 ## 9. Próximos passos sugeridos
 
-1. Fechar D1–D3, que definem o tamanho do protótipo.
+1. ~~Fechar D1–D3~~ (feito). Produzir os elementos gráficos com o caderno `palimpsesto-prompts.md`.
 2. Levantar os **espaços reais** do recorte escolhido e as três camadas de cada um (pesquisa de
    campo e fontes).
 3. Protótipo de papel com **apenas Presente + Colônia** para testar se "viver × raspar" é
